@@ -1,0 +1,84 @@
+---
+title: "chunkText() — split text into byte-limited chunks"
+description: "Reference for the chunkText() function: split large text into byte-limited chunks aligned to sentence boundaries before sending to the API."
+---
+
+`chunkText` splits a string into an array of chunks, each within a configurable byte limit, ensuring splits only occur at sentence boundaries. You rarely need to call it directly — [`SagepondClient.processFile()`](/reference/sagepond-client#processfile) calls it automatically. Use `chunkText` when you are managing chunking yourself, such as when you want to inspect or filter chunks before sending them.
+
+## Signature
+
+```typescript
+function chunkText(text: string, limitBytes: number = 2 * 1024 * 1024): string[]
+```
+
+## Parameters
+
+<ParamField path="text" type="string" required>
+  The input text to split into chunks. Must be a UTF-8 compatible string. Byte size is measured using `Buffer.byteLength(sentence, 'utf-8')`.
+</ParamField>
+
+<ParamField path="limitBytes" type="number" default="2097152">
+  Maximum size of each chunk in bytes. Defaults to `2 * 1024 * 1024` (2 MiB). Chunks are guaranteed not to exceed this limit. Set a smaller value if the API mode you are using has tighter input constraints.
+</ParamField>
+
+## Returns
+
+`string[]` — an ordered array of text chunks. Each chunk (except the last) is trimmed and has internal `\r`, `\n`, `\t`, and literal `\r` sequences replaced with spaces. The final chunk is trimmed only.
+
+## Usage
+
+### Default limit (2 MiB)
+
+```typescript
+import { chunkText } from 'sagepond-api-sdk';
+
+const chunks = chunkText(largeText);
+
+console.log(`Split into ${chunks.length} chunks`);
+```
+
+### Custom limit
+
+```typescript
+import { chunkText } from 'sagepond-api-sdk';
+
+const limit = 4 * 1024 * 1024; // 4 MiB
+const chunks = chunkText(largeText, limit);
+
+for (const chunk of chunks) {
+  console.log(`Chunk size: ${Buffer.byteLength(chunk, 'utf-8')} bytes`);
+}
+```
+
+## Sentence detection
+
+`chunkText` uses the following regular expression to identify sentence boundaries:
+
+```
+/[^.!?]+[.!?]+(?:\s|$)/g
+```
+
+A sentence is any run of characters not containing `.`, `!`, or `?`, followed by one or more of those punctuation characters, followed by whitespace or end of string. If the regex finds no matches in the input, the entire input string is returned as a single-element array.
+
+## Error: oversized sentence
+
+If a single sentence — as matched by the regex — is larger than `limitBytes`, `chunkText` throws:
+
+```
+Error: A single sentence exceeds the <N>MB limit. Content: <first 100 chars>...
+```
+
+The `<N>` value in the message is `limitBytes / (1024 * 1024)`. This error cannot be recovered from by adjusting `limitBytes`; the input text itself must be restructured so no individual sentence exceeds the limit.
+
+```typescript
+try {
+  const chunks = chunkText(text, 2 * 1024 * 1024);
+} catch (error) {
+  // "A single sentence exceeds the 2MB limit. Content: AAAA..."
+  console.error(error.message);
+}
+```
+
+<Note>
+  If you are processing a file with `SagepondClient`, use [`processFile()`](/reference/sagepond-client#processfile) instead of calling `chunkText` manually — it handles chunking and sequential dispatch automatically. Call `chunkText` directly when you need to inspect, filter, or pre-process chunks before sending, or when integrating with a different HTTP client.
+</Note>

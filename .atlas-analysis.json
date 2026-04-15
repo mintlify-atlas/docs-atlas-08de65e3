@@ -1,0 +1,69 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "SAGE POND Node SDK",
+  "projectDescription": "Official TypeScript/JavaScript SDK and CLI for the SAGE POND API, with built-in sentence-aware text chunking.",
+  "theme": "luma",
+  "primaryColor": "#4A8C7A",
+  "lightColor": "#E8F5F0",
+  "darkColor": "#1E3D35",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/authentication",
+              "guides/chunking",
+              "guides/processing-files",
+              "guides/error-handling"
+            ]
+          },
+          {
+            "group": "CLI",
+            "pages": [
+              "cli/overview",
+              "cli/process-command"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "SDK Reference",
+            "pages": [
+              "reference/sagepond-client",
+              "reference/chunk-text",
+              "reference/types"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "SagepondClient for programmatic access to the SAGE POND API",
+    "Sentence-aware text chunking with configurable byte limits",
+    "Sequential file processing with real-time progress output",
+    "CommonJS, ESM, and TypeScript declarations in a single package",
+    "CLI tool for processing text files without writing code"
+  ],
+  "publicApiSurface": [
+    "SagepondClient",
+    "SagepondClient.send(mode, content)",
+    "SagepondClient.processFile(filePath, mode)",
+    "SagepondOptions",
+    "chunkText(text, limitBytes?)",
+    "sagepond process --file <path> --key <apiKey> --mode <mode>"
+  ]
+}

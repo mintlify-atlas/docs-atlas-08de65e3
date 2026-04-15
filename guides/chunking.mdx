@@ -1,0 +1,70 @@
+---
+title: "Sentence-aware text chunking with the SDK"
+description: "Understand how chunkText splits large strings into byte-limited chunks at sentence boundaries, and how to configure or call it directly."
+---
+
+The SAGE POND API imposes a byte limit on each request body. To handle documents that exceed this limit, the SDK includes `chunkText` — a function that splits a string into an array of chunks, each staying under a configurable byte budget while preferring to break at sentence endings.
+
+`processFile` calls `chunkText` automatically, but you can also use it directly when you want to pre-process text before sending.
+
+## How the algorithm works
+
+`chunkText` uses the regular expression `/[^.!?]+[.!?]+(?:\s|$)/g` to identify sentences. It then accumulates sentences into a running chunk, measuring size using `Buffer.byteLength(sentence, 'utf-8')` for accurate multi-byte character counting. When adding the next sentence would push the chunk over the limit, the current chunk is saved and a new one begins.
+
+<Note>
+  A sentence boundary is any sequence ending in `.`, `!`, or `?` followed by whitespace or the end of the string. Sentence-internal punctuation (abbreviations, decimal numbers, URLs) may cause unexpected splits depending on your content.
+</Note>
+
+## Default limit
+
+The default byte limit is **2 MB** (`2 * 1024 * 1024` bytes). This matches the API's default accepted payload size.
+
+## Use `chunkText` directly
+
+```typescript
+import { chunkText } from 'sagepond-api-sdk';
+
+const text = `
+  The system processed the request. It returned a valid response.
+  An unexpected error occurred during the second pass. Recovery was attempted.
+`;
+
+const chunks = chunkText(text);
+
+console.log(`${chunks.length} chunk(s) produced`);
+chunks.forEach((chunk, i) => {
+  console.log(`Chunk ${i + 1}: ${Buffer.byteLength(chunk)} bytes`);
+});
+```
+
+## Set a custom byte limit
+
+Pass a second argument to override the default 2 MB limit. The value is in bytes.
+
+```typescript
+import { chunkText } from 'sagepond-api-sdk';
+
+const oneMB = 1 * 1024 * 1024;
+const chunks = chunkText(largeText, oneMB);
+```
+
+<Warning>
+  If any single sentence in the text exceeds the byte limit, `chunkText` throws immediately:
+
+  ```
+  Error: A single sentence exceeds the 2MB limit. Content: <first 100 characters>...
+  ```
+
+  There is no partial-sentence splitting. If you hit this error, the input text contains a sentence that is too long to chunk safely.
+</Warning>
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Why sentence boundaries?">
+    Splitting mid-sentence would send incomplete context to the API, which can produce incoherent or lower-quality results depending on the processing mode. By waiting for a sentence boundary, `chunkText` keeps each chunk semantically complete. The trade-off is that chunks may be slightly smaller than the byte limit if the next sentence would push them over.
+  </Accordion>
+  <Accordion title="What if my sentence is too long?">
+    `chunkText` does not attempt sub-sentence splitting. If a single sentence exceeds `limitBytes`, the function throws an error rather than sending an oversized chunk or truncating content silently. To work around this, pre-process your text to break long sentences before passing them to `chunkText`, or raise the limit if the API allows larger payloads.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,87 @@
+---
+title: "Authenticate with the SAGE POND API"
+description: "Learn how to pass your SAGE POND API key to SagepondClient, use environment variables to protect credentials, and override the base URL."
+---
+
+The SAGE POND Node SDK authenticates every request using a Bearer token. When you create a `SagepondClient` instance, the SDK attaches your API key as an `Authorization: Bearer <apiKey>` header on all outgoing requests — you do not need to set this header manually.
+
+## Pass your API key
+
+Provide your API key in the options object passed to the `SagepondClient` constructor.
+
+<Tabs>
+  <Tab title="TypeScript">
+    ```typescript
+    import { SagepondClient } from 'sagepond-api-sdk';
+
+    const client = new SagepondClient({
+      apiKey: 'your-api-key',
+    });
+    ```
+  </Tab>
+  <Tab title="JavaScript">
+    ```javascript
+    const { SagepondClient } = require('sagepond-api-sdk');
+
+    const client = new SagepondClient({
+      apiKey: 'your-api-key',
+    });
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  Never hardcode your API key directly in source code. Anyone with access to your repository can read it. Use environment variables instead.
+</Warning>
+
+<Tip>
+  Store your key in an environment variable and read it at runtime:
+
+  ```typescript
+  const client = new SagepondClient({
+    apiKey: process.env.SAGEPOND_API_KEY!,
+  });
+  ```
+
+  Set the variable in your shell or a `.env` file:
+
+  ```bash
+  SAGEPOND_API_KEY=your-api-key
+  ```
+</Tip>
+
+## Use a custom base URL
+
+The SDK points to `https://api.sagepond.com/v1` by default. You can override this with the optional `baseUrl` option — useful for staging environments or local development proxies.
+
+<CodeGroup>
+
+```typescript custom-base-url.ts
+import { SagepondClient } from 'sagepond-api-sdk';
+
+const client = new SagepondClient({
+  apiKey: process.env.SAGEPOND_API_KEY!,
+  baseUrl: 'https://staging.api.sagepond.com/v1',
+});
+```
+
+```javascript custom-base-url.js
+const { SagepondClient } = require('sagepond-api-sdk');
+
+const client = new SagepondClient({
+  apiKey: process.env.SAGEPOND_API_KEY,
+  baseUrl: 'https://staging.api.sagepond.com/v1',
+});
+```
+
+</CodeGroup>
+
+## Authentication failures
+
+If your API key is missing, expired, or invalid, the API returns a `401` status code. The SDK surfaces this as a thrown `Error` with the following message format:
+
+```
+SAGE POND API Error: 401 - {"message":"Unauthorized"}
+```
+
+You can catch and inspect this in a `try/catch` block. See [error handling](/guides/error-handling) for patterns to parse and react to these messages.

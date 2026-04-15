@@ -1,0 +1,61 @@
+---
+title: "SDK types: SagepondOptions and named exports"
+description: "All TypeScript types and interfaces exported by the SAGE POND Node SDK, including SagepondOptions and the full list of named package exports."
+---
+
+The SAGE POND Node SDK is written in TypeScript and ships its own type declarations. All public types are exported from the package root (`sagepond-api-sdk`), so you can import them directly without reaching into internal paths.
+
+## `SagepondOptions`
+
+```typescript
+export interface SagepondOptions {
+  apiKey: string;
+  baseUrl?: string;
+}
+```
+
+Passed to the `SagepondClient` constructor to configure the HTTP client.
+
+<ParamField path="apiKey" type="string" required>
+  Your SAGE POND API key. Used to set the `Authorization: Bearer` header on every request.
+</ParamField>
+
+<ParamField path="baseUrl" type="string">
+  Base URL for the SAGE POND API. Defaults to `https://api.sagepond.com/v1` when omitted.
+</ParamField>
+
+## Importing types
+
+<CodeGroup>
+
+```typescript ESM
+import { SagepondClient, SagepondOptions, chunkText } from 'sagepond-api-sdk';
+
+const options: SagepondOptions = {
+  apiKey: process.env.SAGEPOND_API_KEY!,
+};
+
+const client = new SagepondClient(options);
+```
+
+```javascript CommonJS
+const { SagepondClient, chunkText } = require('sagepond-api-sdk');
+
+const client = new SagepondClient({
+  apiKey: process.env.SAGEPOND_API_KEY,
+});
+```
+
+</CodeGroup>
+
+## All named exports
+
+The following names are exported from `sagepond-api-sdk` (re-exported from `src/index.ts`):
+
+| Export | Kind | Source |
+|---|---|---|
+| `SagepondClient` | class | `src/client.ts` |
+| `SagepondOptions` | interface | `src/client.ts` |
+| `chunkText` | function | `src/chunker.ts` |
+
+`SagepondClient` and `chunkText` are the two runtime exports. `SagepondOptions` is a TypeScript interface and is erased at runtime — it exists only for type checking.

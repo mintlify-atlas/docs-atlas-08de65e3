@@ -1,0 +1,76 @@
+---
+title: "sagepond process command reference"
+description: "Send a local text file to the SAGE POND API using the process command. Provide the file path, API key, and mode — chunking and sequencing are handled for you."
+---
+
+The `process` command reads a text file from disk, splits it into byte-limited chunks at sentence boundaries, and sends each chunk to the SAGE POND API in sequence. When all chunks have been processed, the command prints the results as formatted JSON.
+
+## Synopsis
+
+```bash
+sagepond process --file <path> --key <apiKey> --mode <mode>
+```
+
+All three flags are required. The command exits with code `0` on success and code `1` if any error occurs.
+
+## Flags
+
+<ParamField path="--file" type="string" required>
+  Path to the text file you want to process. Accepts relative or absolute paths — the CLI resolves the path against your current working directory before reading the file.
+
+  Short form: `-f`
+</ParamField>
+
+<ParamField path="--key" type="string" required>
+  Your SAGE POND API key. This value is passed directly to `SagepondClient` and included in every request to the API.
+
+  Short form: `-k`
+</ParamField>
+
+<ParamField path="--mode" type="string" required>
+  The API endpoint mode to use. For example, `segment`. The mode is passed unchanged to each API request.
+
+  Short form: `-m`
+</ParamField>
+
+## Example
+
+```bash
+sagepond process \
+  --file ./documents/report.txt \
+  --key sp_live_abc123xyz \
+  --mode segment
+```
+
+### Output
+
+The command prints a progress line first, then the full JSON results once processing is complete.
+
+```text
+Processing file: /home/user/documents/report.txt in mode: segment
+Chunks: [Processing: 0] [Finished: 2] Total: 2
+Successfully processed chunks:
+[
+  { ... },
+  { ... }
+]
+```
+
+## Error output
+
+If the command encounters an error — such as a missing file, a network failure, or an API error — it prints the error message and stack trace to stderr, then exits with code `1`.
+
+```text
+Error: ENOENT: no such file or directory, open '/home/user/documents/report.txt'
+Error: ENOENT: no such file or directory, open '/home/user/documents/report.txt'
+    at Object.openSync (node:fs:601:3)
+    ...
+```
+
+<Note>
+  An exit code of `1` means something went wrong. If you are running `sagepond process` in a shell script, check `$?` after the command to detect failures.
+</Note>
+
+<Warning>
+  Passing your API key as a command-line flag exposes it in your shell history and in process listings visible to other users on the same machine. For sensitive environments, consider wrapping the command in a script that reads the key from an environment variable or a secrets manager, and passes it at runtime rather than storing it in a command you might reuse or share.
+</Warning>

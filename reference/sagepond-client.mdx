@@ -1,0 +1,112 @@
+---
+title: "SagepondClient: send text and process files"
+description: "Full reference for the SagepondClient class: constructor options, the send() method, and the processFile() method for chunked file processing."
+---
+
+`SagepondClient` is the main entry point for the SAGE POND Node SDK. It wraps the SAGE POND REST API, handling authentication, request serialization, and error formatting. Use it to send individual text chunks via `send()` or to process an entire file automatically with `processFile()`.
+
+## Constructor
+
+```typescript
+new SagepondClient(options: SagepondOptions)
+```
+
+Creates an authenticated HTTP client pointed at the SAGE POND API. The underlying axios instance is configured with a `Bearer` token and JSON content negotiation headers.
+
+<ParamField path="options.apiKey" type="string" required>
+  Your SAGE POND API key. Sent as `Authorization: Bearer <apiKey>` on every request.
+</ParamField>
+
+<ParamField path="options.baseUrl" type="string" default="https://api.sagepond.com/v1">
+  Base URL for the SAGE POND API. Override this to point at a self-hosted instance or a staging environment.
+</ParamField>
+
+```typescript
+import { SagepondClient } from 'sagepond-api-sdk';
+
+const client = new SagepondClient({
+  apiKey: process.env.SAGEPOND_API_KEY!,
+});
+```
+
+## `send()`
+
+```typescript
+send(mode: string, content: string): Promise<any>
+```
+
+Posts a single piece of text content to the SAGE POND API and returns the parsed response.
+
+<ParamField path="mode" type="string" required>
+  The processing mode to invoke. This value is appended to the base URL as the path segment (e.g., `summarize` → `POST /summarize`).
+</ParamField>
+
+<ParamField path="content" type="string" required>
+  The text to process. Sent as the `text` field in the JSON request body: `{ "text": content }`.
+</ParamField>
+
+**Returns:** `Promise<any>` — the `response.data` value from the API.
+
+```typescript
+const result = await client.send('segment', 'Long article text goes here.');
+console.log(result);
+```
+
+### Error handling
+
+When the API returns a non-2xx status code, `send()` throws an `Error` with the following message format:
+
+```
+SAGE POND API Error: <status> - <JSON stringified response body>
+```
+
+```typescript
+try {
+  const result = await client.send('segment', content);
+} catch (error) {
+  // e.g. "SAGE POND API Error: 401 - {"message":"Unauthorized"}"
+  console.error(error.message);
+}
+```
+
+## `processFile()`
+
+```typescript
+processFile(filePath: string, mode: string): Promise<any[]>
+```
+
+Reads a UTF-8 text file, splits it into sentence-boundary-aligned chunks (using [`chunkText`](/reference/chunk-text)), and sends each chunk to the API sequentially. Chunks are processed one at a time — the next chunk is not sent until the previous response is received.
+
+<ParamField path="filePath" type="string" required>
+  Absolute or relative path to a UTF-8 encoded text file.
+</ParamField>
+
+<ParamField path="mode" type="string" required>
+  The processing mode passed to `send()` for each chunk.
+</ParamField>
+
+**Returns:** `Promise<any[]>` — an array of `response.data` values, one entry per chunk, in order.
+
+```typescript
+const results = await client.processFile('./document.txt', 'segment');
+
+results.forEach((result, index) => {
+  console.log(`Chunk ${index + 1}:`, result);
+});
+```
+
+### Progress output
+
+While processing, `processFile()` writes a progress line to `process.stdout` using a carriage return (`\r`) to update in place:
+
+```
+Chunks: [Processing: 1] [Finished: N] Total: N
+```
+
+When all chunks complete, it prints a final line:
+
+```
+Chunks: [Processing: 0] [Finished: N] Total: N
+```
+
+If an error occurs mid-way, a newline is written before the error is re-thrown so that subsequent output starts on a clean line.

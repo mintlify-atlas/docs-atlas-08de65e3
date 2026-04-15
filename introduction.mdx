@@ -1,0 +1,37 @@
+---
+title: "SAGE POND Node SDK: overview and key features"
+description: "An overview of the SAGE POND Node SDK — a TypeScript/JavaScript client, sentence-aware chunker, file processor, and CLI for the SAGE POND API."
+---
+
+The SAGE POND Node SDK is a TypeScript/JavaScript library that gives you everything you need to send text to the SAGE POND API. It handles authentication, request formatting, and large-text chunking so your code stays simple regardless of how much content you need to process.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install the package and make your first API call in a few minutes.
+  </Card>
+  <Card title="Authentication" icon="key" href="/guides/authentication">
+    Get your API key and pass it to the client correctly.
+  </Card>
+  <Card title="Chunking" icon="scissors" href="/guides/chunking">
+    Understand how the SDK splits text at sentence boundaries.
+  </Card>
+  <Card title="SagepondClient reference" icon="code" href="/reference/sagepond-client">
+    Full type signatures for every public method and option.
+  </Card>
+</CardGroup>
+
+## Key features
+
+**`SagepondClient`** is the main class. Construct it with an API key and an optional base URL, then call `send()` or `processFile()` directly. The client sets the `Authorization` header automatically on every request.
+
+**`chunkText`** splits a string into byte-limited pieces at sentence boundaries (`.`, `!`, `?`). The default limit is 2 MB per chunk. You can import and call it independently if you need to inspect or pre-process chunks before sending them.
+
+**`processFile`** combines reading, chunking, and sending in a single call. Pass a file path and a mode string; the method reads the file, chunks the content, and sends each piece to the API sequentially — waiting for each response before dispatching the next.
+
+**CLI** — the `sagepond` binary ships with the package. The `process` command wraps `processFile` so you can submit text files from a shell script or terminal without writing any code.
+
+**Dual ESM/CJS output** — the compiled `dist/` directory exposes both an ES module (`.mjs`) and a CommonJS module (`.js`) alongside TypeScript declaration files, so the SDK works in any modern Node.js setup.
+
+<Note>
+  The SDK is in active development. The API contract may still change, and the current implementation should be treated as experimental rather than production-stable.
+</Note>

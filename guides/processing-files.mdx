@@ -1,0 +1,71 @@
+---
+title: "Process text files with the SDK"
+description: "Use processFile to read a local text file, chunk it into byte-limited pieces, and send each chunk sequentially to a SAGE POND API endpoint."
+---
+
+`processFile` is the SDK's high-level method for sending the contents of a local text file to the SAGE POND API. It handles reading, chunking, and sending in a single call, returning an array of responses — one per chunk.
+
+## Basic usage
+
+```typescript
+import { SagepondClient } from 'sagepond-api-sdk';
+
+const client = new SagepondClient({
+  apiKey: process.env.SAGEPOND_API_KEY!,
+});
+
+const results = await client.processFile('document.txt', 'segment');
+
+console.log(`Received ${results.length} response(s)`);
+results.forEach((result, i) => {
+  console.log(`Chunk ${i + 1}:`, result);
+});
+```
+
+## What `processFile` does
+
+1. Reads the file at `filePath` using `utf-8` encoding.
+2. Passes the full text through `chunkText` with the default 2 MB limit.
+3. Sends each chunk sequentially to `/{mode}` via `send()`.
+4. Returns an array of API responses in the same order as the chunks.
+
+<Note>
+  The file is read entirely into memory before chunking begins. For very large files, see the warning below.
+</Note>
+
+## Sequential sending
+
+Chunks are sent one at a time, waiting for each API response before dispatching the next. This is intentional: it preserves the original document order in the results array and avoids overwhelming the API with concurrent requests.
+
+## Progress output
+
+While processing, the SDK writes a progress line to `stdout` using `\r` to overwrite the current line:
+
+```
+Chunks: [Processing: 1] [Finished: N] Total: N
+```
+
+`Processing` stays at `1` while a chunk is in-flight. `Finished` increments after each successful response. Once all chunks are complete, the final line reads:
+
+```
+Chunks: [Processing: 0] [Finished: N] Total: N
+```
+
+This output goes directly to `process.stdout` and is separate from the returned results array.
+
+## Handle results
+
+`processFile` returns `Promise<any[]>`. Each element corresponds to the raw JSON response from the API for that chunk:
+
+```typescript
+const results = await client.processFile('report.txt', 'summarize');
+
+for (const response of results) {
+  // Each response is the parsed JSON body returned by the API
+  console.log(response);
+}
+```
+
+<Warning>
+  `processFile` reads the entire file into memory before sending any chunks. For very large files, this may cause high memory usage. If memory is a concern, consider reading and chunking the file in streaming passes before calling `send()` directly with each chunk.
+</Warning>

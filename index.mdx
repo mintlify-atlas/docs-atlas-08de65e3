@@ -1,97 +1,71 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "SAGE POND Node SDK: TypeScript SDK for the SAGE POND API"
+description: "The official TypeScript/JavaScript SDK for the SAGE POND API. Send text to the API with automatic sentence-aware chunking and a built-in CLI."
 ---
 
-## Setting up
+The SAGE POND Node SDK gives you a `SagepondClient` for programmatic API access and a `sagepond` CLI for file processing — both with built-in sentence-aware chunking that keeps requests well within API byte limits.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install the SDK and make your first API call in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Authentication" icon="key" href="/guides/authentication">
+    Get your API key and authenticate requests
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="CLI Reference" icon="terminal" href="/cli/overview">
+    Process text files from the command line without writing code
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/reference/sagepond-client">
+    Full TypeScript type signatures for every public export
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What's included
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="SagepondClient" icon="plug" href="/reference/sagepond-client">
+    A typed HTTP client that handles authentication, request formatting, and error reporting for the SAGE POND API
+  </Card>
+  <Card title="Sentence-aware chunking" icon="scissors" href="/guides/chunking">
+    Automatically split large text at sentence boundaries so no chunk exceeds the API byte limit
+  </Card>
+  <Card title="File processing" icon="file-lines" href="/guides/processing-files">
+    Read a file, chunk it, and send each piece sequentially with real-time progress output
+  </Card>
+  <Card title="CLI tool" icon="square-terminal" href="/cli/overview">
+    A `sagepond process` command for scripting and one-off file submissions
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started
 
-## Need inspiration?
+<Steps>
+  <Step title="Install">
+    Add the SDK to your project using your preferred package manager.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    ```bash
+    npm install sagepond-api-sdk
+    ```
+  </Step>
+  <Step title="Initialize the client">
+    Create a `SagepondClient` with your API key.
+
+    ```typescript
+    import { SagepondClient } from 'sagepond-api-sdk';
+
+    const client = new SagepondClient({ apiKey: 'YOUR_API_KEY' });
+    ```
+  </Step>
+  <Step title="Send text to the API">
+    Call `send()` with a mode and your text content.
+
+    ```typescript
+    const result = await client.send('segment', 'Hello world. This is a test.');
+    console.log(result);
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  The SDK is in active development. The API contract may still change, and the current implementation should be treated as experimental rather than production-stable.
+</Note>

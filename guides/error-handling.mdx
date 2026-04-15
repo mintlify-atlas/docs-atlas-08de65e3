@@ -1,0 +1,98 @@
+---
+title: "Handle errors from the SAGE POND SDK"
+description: "Identify and respond to the two error types the SDK throws: API errors from failed HTTP requests and chunking errors from oversized sentences."
+---
+
+The SDK throws standard JavaScript `Error` objects with structured messages. There are two sources of errors: the SAGE POND API itself (HTTP errors surfaced by `send`) and the chunker (thrown when a single sentence exceeds the byte limit). Both can be caught with a standard `try/catch` block.
+
+## API errors
+
+When the API returns a non-2xx HTTP response, the SDK throws an error with this message format:
+
+```
+SAGE POND API Error: <status> - <json>
+```
+
+The `<json>` portion is the raw response body stringified — it is whatever the API returned, not a normalized structure.
+
+```typescript
+import { SagepondClient } from 'sagepond-api-sdk';
+
+const client = new SagepondClient({
+  apiKey: process.env.SAGEPOND_API_KEY!,
+});
+
+try {
+  const result = await client.send('segment', 'Some text to process.');
+  console.log(result);
+} catch (error: unknown) {
+  if (error instanceof Error && error.message.startsWith('SAGE POND API Error:')) {
+    // Extract the status code and body from the message
+    const match = error.message.match(/SAGE POND API Error: (\d+) - (.*)/);
+    if (match) {
+      const status = parseInt(match[1], 10);
+      const body = JSON.parse(match[2]);
+      console.error(`API returned ${status}:`, body);
+    }
+  } else {
+    throw error; // Re-throw unexpected errors
+  }
+}
+```
+
+<Note>
+  The error payload is the raw JSON from the API response. The SDK does not normalize or transform it. The shape depends on what the SAGE POND API returns for a given status code.
+</Note>
+
+## Chunking errors
+
+`chunkText` (called automatically by `processFile`) throws when a single sentence in the input text is larger than the configured byte limit:
+
+```
+Error: A single sentence exceeds the 2MB limit. Content: <first 100 chars>...
+```
+
+```typescript
+import { SagepondClient } from 'sagepond-api-sdk';
+
+const client = new SagepondClient({
+  apiKey: process.env.SAGEPOND_API_KEY!,
+});
+
+try {
+  const results = await client.processFile('large-document.txt', 'segment');
+  console.log(results);
+} catch (error: unknown) {
+  if (error instanceof Error && error.message.includes('exceeds the') && error.message.includes('MB limit')) {
+    console.error('A sentence in the file is too large to chunk:', error.message);
+    // Inspect or pre-process the file to break up long sentences before retrying
+  } else {
+    throw error;
+  }
+}
+```
+
+## Common errors
+
+<AccordionGroup>
+  <Accordion title="401 Unauthorized">
+    Your API key is missing, invalid, or expired. Check that `process.env.SAGEPOND_API_KEY` is set correctly and that the key has not been revoked. The error message will look like:
+
+    ```
+    SAGE POND API Error: 401 - {"message":"Unauthorized"}
+    ```
+  </Accordion>
+  <Accordion title="Sentence exceeds byte limit">
+    One sentence in your input is larger than the chunk limit (default 2 MB). The SDK cannot split mid-sentence, so it throws rather than sending corrupted content. Pre-process the text to break up unusually long sentences, or use a higher limit if the API supports it:
+
+    ```typescript
+    import { chunkText } from 'sagepond-api-sdk';
+
+    // Use a 4 MB limit instead of the default 2 MB
+    const chunks = chunkText(text, 4 * 1024 * 1024);
+    ```
+  </Accordion>
+  <Accordion title="Network or connection errors">
+    If the request never reaches the API (DNS failure, timeout, connection refused), the SDK re-throws the underlying error from Axios without wrapping it. These will not start with `SAGE POND API Error:`, so you can distinguish them in your catch block and handle retries or fallback logic separately.
+  </Accordion>
+</AccordionGroup>

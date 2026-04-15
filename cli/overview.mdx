@@ -1,0 +1,50 @@
+---
+title: "SAGE POND CLI overview: process files without code"
+description: "Use the sagepond CLI to send text files to the SAGE POND API directly from your terminal — no code required. Chunking is handled automatically."
+---
+
+The `sagepond` CLI lets you process text files through the SAGE POND API without writing any code. Installing the `sagepond-api-sdk` package registers the `sagepond` binary on your PATH, giving you immediate access to the `process` command.
+
+Under the hood, the CLI wraps `SagepondClient.processFile`, which reads your file, splits it into sentence-aware chunks below the API byte limit, and sends each chunk sequentially. You get progress output as it runs and a JSON summary when it finishes.
+
+## Installation
+
+Install the SDK with npm. The CLI binary is included automatically.
+
+<Steps>
+  <Step title="Install the package">
+    ```bash
+    npm install sagepond-api-sdk
+    ```
+  </Step>
+  <Step title="Verify the binary is available">
+    ```bash
+    sagepond --version
+    ```
+
+    You should see `1.0.0` printed to the terminal.
+  </Step>
+</Steps>
+
+## Basic usage
+
+```bash
+sagepond process --file ./transcript.txt --key YOUR_API_KEY --mode segment
+```
+
+All three flags are required. Pass the path to your text file, your API key, and the mode that matches the endpoint you want to use.
+
+For the full flag reference, see [sagepond process](/cli/process-command).
+
+<CardGroup cols={2}>
+  <Card title="process command" icon="terminal" href="/cli/process-command">
+    Complete flag reference and example output for the `sagepond process` command
+  </Card>
+  <Card title="SDK" icon="plug" href="/reference/sagepond-client">
+    Use `SagepondClient` directly when you need programmatic access or want to integrate file processing into your own application
+  </Card>
+</CardGroup>
+
+<Note>
+  The SAGE POND Node SDK — including the CLI — is in active development and should be treated as experimental. The API contract may still change before a stable release.
+</Note>
